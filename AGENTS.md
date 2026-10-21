@@ -1,9 +1,11 @@
 # AGENTS.md — youtube_download
 
 ## What this is
-A YouTube downloader. The repository is new: README, LICENSE (GPL-3.0), the
-Python `.gitignore` and the `yt-dlp` standalone binary (40 MB, executable) —
-the wrapper code around it does not exist yet.
+A YouTube downloader: `yt-dlp` fetches the video and the subtitles, ffmpeg
+converts the vtt to srt and burns the subtitle into the video.
+
+The repository holds README, LICENSE (GPL-3.0), the Python `.gitignore`, the
+`yt-dlp` standalone binary (40 MB, executable) and `ask.sh`.
 
 ## Repo
 - Remote `git@github.com:veto8/youtube_download.git`, branch `main` (the `veto8` GitHub account)
@@ -11,10 +13,25 @@ the wrapper code around it does not exist yet.
 - Python project: the `.gitignore` is the GitHub Python template (Ruff cache, PyPI, Marimo and Streamlit secrets are already ignored)
 - The `yt-dlp` binary is **not** covered by the `.gitignore` — decide whether it is tracked in git or ignored and fetched on demand before the first commit
 
+## Task runner (`ask.sh`)
+POSIX `sh` menu, modelled on `gitlab/tibellus/ask.sh`. The user runs it; the agent never does.
+
+| ID | Task |
+|----|------|
+| 1 | Download YouTube with subtitle — the whole flow: check, download, rename, vtt to srt, burn, save |
+| 0 | Exit |
+
+- `BURN_SUB_LANG` (default `th`) is the default for the subtitle language prompt, `BURN_BROWSER` (default `firefox`) the browser for the cookies. The task asks for the URL and the language code; the answer to the language prompt is kept for the session, an empty answer takes the default.
+- The download uses `--cookies-from-browser`, `--write-auto-sub --write-sub --sub-lang` and `--no-playlist` — the last one so a URL with a `list=` parameter (a radio playlist) does not pull the whole playlist.
+- The file names are sanitized to letters and digits only, max 40 characters — that is what makes the ffmpeg `subtitles=<file>` filter work without path escaping.
+- **The subtitle file keeps the language in its name** (`<name>.th.vtt` → `<name>.th.srt`), the video does not — so the burn step picks the srt with `pick_srt()` (the requested language first, then `<name>.srt`, then any `<name>*.srt`). A plain `<video stem>.srt` lookup finds nothing and the row would be skipped.
+- The work happens in `work/`, the finished videos in `out/<name>/` together with the srt.
+
 ## Structure
 - `yt-dlp` — upstream standalone binary, the downloader itself
+- `ask.sh` — task runner
 - `youtube_download.svg` — logo
-- (the wrapper code lands here; keep this list current)
+- (keep this list current)
 
 ## Conventions
 - No comments in code unless asked.
