@@ -6,7 +6,8 @@ Tool to download videos from YouTube.
 
 ## Status
 
-New repository: README, LICENSE (GPL-3.0), the Python `.gitignore` and the
-`yt-dlp` standalone binary. The wrapper code does not exist yet.
+README, LICENSE (GPL-3.0), the Python `.gitignore`, the `yt-dlp` standalone
+binary and the `ask.sh` / `ask.d/` task runner (task 1 downloads a video with
+subtitles, converts vtt to srt and burns the subtitle in).
 
 Remote: `git@github.com:veto8/youtube_download.git`, branch `main`.
