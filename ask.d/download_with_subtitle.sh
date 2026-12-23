@@ -1,8 +1,10 @@
 #!/bin/sh
 # id: 1
+# group: Video
 # desc: Download YouTube with subtitle
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+export PATH="$HOME/.deno/bin:$PATH"
 
 YTDLP="$ROOT/yt-dlp"
 WORK_DIR="$ROOT/work"
@@ -86,6 +88,11 @@ check_env() {
   if [ "$os" != "Linux" ] || [ "$arch" != "x86_64" ]; then
     printf "  Expected Linux on x86_64\n"
     missing=1
+  fi
+  if command -v deno >/dev/null 2>&1; then
+    printf "  deno: %s\n" "$(command -v deno)"
+  else
+    printf "  deno: NOT FOUND - run task 3 (some YouTube formats need it)\n"
   fi
   if [ "$missing" = 1 ]; then
     printf "  Not everything is in place\n"

@@ -4,6 +4,7 @@ __pycache__/
 *$py.class
 out
 work
+/yt-dlp
 
 # C extensions
 *.so

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>youtube_download</title>
+<link rel="icon" href="youtube_download.svg">
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;color:#1f2933;line-height:1.5}
+header{display:flex;gap:16px;align-items:center}
+code{background:#f1f4f7;border-radius:4px;padding:1px 4px}
+</style>
+</head>
+<body>
+<header><img src="youtube_download.svg" alt="youtube_download" width="80"><h1>youtube_download</h1></header>
+<p>A small task menu around <code>yt-dlp</code> and <code>ffmpeg</code>: downloads a video with its subtitles burned in, or only the audio.</p>
+<h2>Tasks</h2>
+<ul>
+<li>Setup tools: checks or installs yt-dlp, deno and ffmpeg</li>
+<li>Audio only: mp3 by default, also m4a, flac, opus, wav and others</li>
+<li>Video with subtitle: downloads, converts the subtitle to srt and burns it into the picture</li>
+</ul>
+<h2>Use</h2>
+<p>Run <code>./ask.sh</code> and choose a task. Finished files are saved in <code>out/</code>.</p>
+<p>License: GPL-3.0.</p>
+</body>
+</html>

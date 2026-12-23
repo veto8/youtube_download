@@ -11,18 +11,39 @@ task_id() {
   task_meta "$1" id
 }
 
+task_group() {
+  group=$(task_meta "$1" group)
+  printf '%s' "${group:-Other}"
+}
+
+group_rank() {
+  case "$1" in
+    "Setup and check") printf '%s' 1 ;;
+    Audio) printf '%s' 2 ;;
+    Video) printf '%s' 3 ;;
+    *) printf '%s' 9 ;;
+  esac
+}
+
 list_tasks() {
   for f in "$TASKS_DIR"/*.sh; do
     [ -f "$f" ] || continue
-    printf '%s|%s|%s\n' "$(task_id "$f")" "$(task_meta "$f" desc)" "$f"
-  done | sort -t'|' -k1,1n
+    group=$(task_group "$f")
+    printf '%s|%s|%s|%s|%s\n' "$(group_rank "$group")" "$group" "$(task_id "$f")" "$(task_meta "$f" desc)" "$f"
+  done | sort -t'|' -k1,1n -k3,3n
 }
 
 show_menu() {
   printf "%s\n" '  ┌─────┬──────────────────────────────────────────────┐'
   printf '  │  ID │ %-44s │\n' "Description"
   printf "%s\n" '  ├─────┼──────────────────────────────────────────────┤'
-  list_tasks | while IFS='|' read -r id desc file; do
+  last_group=""
+  list_tasks | while IFS='|' read -r rank group id desc file; do
+    if [ "$group" != "$last_group" ]; then
+      [ -z "$last_group" ] || printf "%s\n" '  ├─────┼──────────────────────────────────────────────┤'
+      printf '  │     │ %-44s │\n' "$group"
+      last_group="$group"
+    fi
     printf '  │ %2s  │ %-44s │\n' "$id" "$desc"
   done
   printf "%s\n" '  ├─────┼──────────────────────────────────────────────┤'
@@ -30,7 +51,7 @@ show_menu() {
   printf "%s\n" '  └─────┴──────────────────────────────────────────────┘'
 }
 
-printf "\n  Burn YouTube Subtitle — Task Runner\n\n"
+printf "\n  YouTube Downloader — Task Runner\n\n"
 
 while true; do
   show_menu
