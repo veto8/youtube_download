@@ -1,3 +1,5 @@
+Agent7: read Agents7.md first.
+
 # AGENTS.md — youtube_download
 
 ## What this is
@@ -20,7 +22,7 @@ demand by task 3.
 | Section | ID | Script | Task |
 |---------|----|--------|------|
 | Setup and check | 3 | `ask.d/setup_tools.sh` | Setup tools — verify/fetch yt-dlp, install deno + ffmpeg, check the cookie browser |
-| Audio | 2 | `ask.d/download_audio_only.sh` | Download YouTube audio only — prompts for format (default mp3) and saves it directly in `out/` |
+| Audio | 2 | `ask.d/download_audio_only.sh` | Download YouTube audio only — one URL or a list, prompts for format (default mp3) and saves it directly in `out/` |
 | Video | 1 | `ask.d/download_with_subtitle.sh` | Download YouTube with subtitle — the whole flow: check, download, rename, vtt to srt, burn, save |
 | — | 0 | — | Exit |
 
@@ -29,7 +31,7 @@ demand by task 3.
 - The file names are sanitized to letters and digits only, max 40 characters — that is what makes the ffmpeg `subtitles=<file>` filter work without path escaping.
 - **The subtitle file keeps the language in its name** (`<name>.th.vtt` → `<name>.th.srt`), the video does not — so the burn step picks the srt with `pick_srt()` (the requested language first, then `<name>.srt`, then any `<name>*.srt`). A plain `<video stem>.srt` lookup finds nothing and the row would be skipped.
 - The work happens in `work/`, the finished videos in `out/<name>/` together with the srt.
-- Task 2 uses the same `BURN_BROWSER` cookie browser and `--no-playlist`. It prompts for one of `aac alac flac m4a mp3 opus vorbis wav`, defaulting to `mp3` (`AUDIO_FORMAT` env var overrides the default), and remembers URL + format for the running `ask.sh` session in `work/.session-audio.<pid>`. For `m4a` it runs `yt-dlp -f "140/bestaudio[ext=m4a]/bestaudio" --audio-format m4a` — format 140 first, with a fallback so a YouTube response that omits 140 still downloads; for every other format it runs `yt-dlp -x --audio-format <format>`. The file is saved to `out/<name>.<format>`.
+- Task 2 uses the same `BURN_BROWSER` cookie browser and `--no-playlist`. It prompts for one of `aac alac flac m4a mp3 opus vorbis wav`, defaulting to `mp3` (`AUDIO_FORMAT` env var overrides the default), and asks for new URLs on every run: one or more, separated by spaces or lines, or the path of a text file with URLs (lines starting with `#` are skipped); an empty line ends the input and duplicates are dropped. The list is kept in `work/.list-audio.<pid>` while the task runs. Each URL is downloaded and saved before the next one; a URL with errors does not stop the list and is named at the end. A second file with the same sanitized name in one run gets `_2`, `_3`. A `playlist?list=` URL downloads the whole playlist, a `watch?v=...&list=` URL only that video. The task also offers the last used format as the default within the running `ask.sh` session, kept in `work/.session-audio.<pid>`. For `m4a` it runs `yt-dlp -f "140/bestaudio[ext=m4a]/bestaudio" --audio-format m4a` — format 140 first, with a fallback so a YouTube response that omits 140 still downloads; for every other format it runs `yt-dlp -x --audio-format <format>`. The file is saved to `out/<name>.<format>`.
 - Task 3 checks the bundled `yt-dlp`, fetches the Linux x86_64 standalone binary from GitHub if missing, installs `deno` via the official installer to `$HOME/.deno` after confirmation, installs `ffmpeg` via `apt-get` after confirmation when missing, and reports whether the `BURN_BROWSER` cookie browser exists. All download tasks put `$HOME/.deno/bin` on `PATH` so yt-dlp finds the JS runtime.
 
 ## Programs used

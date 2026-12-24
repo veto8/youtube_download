@@ -13,40 +13,60 @@ BROWSER="${BURN_BROWSER:-firefox}"
 FORMAT_DEFAULT="${AUDIO_FORMAT:-mp3}"
 SUPPORTED_FORMATS="aac alac flac m4a mp3 opus vorbis wav"
 STATE_FILE="$WORK_DIR/.session-audio.$PPID"
+LIST_FILE="$WORK_DIR/.list-audio.$$"
+SAVED_NAMES=" "
 
 URL=""
 AUDIO_FORMAT=""
 
 if [ -f "$STATE_FILE" ]; then
-  {
-    read -r URL
-    read -r AUDIO_FORMAT
-  } < "$STATE_FILE" || true
+  read -r last < "$STATE_FILE" || true
+  case " $SUPPORTED_FORMATS " in
+    *" $last "*) [ -n "$last" ] && FORMAT_DEFAULT="$last" ;;
+  esac
 fi
 
 save_state() {
   mkdir -p "$WORK_DIR"
-  printf '%s\n%s\n' "$URL" "$AUDIO_FORMAT" > "$STATE_FILE"
+  printf '%s\n' "$AUDIO_FORMAT" > "$STATE_FILE"
 }
 
-ask_url() {
-  if [ -z "$URL" ]; then
-    printf "  YouTube URL: "
-    read URL
-  fi
-  [ -n "$URL" ] || {
+split_urls() {
+  grep -v '^[[:space:]]*#' | tr -s ' \t\r' '\n' | sed '/^$/d'
+}
+
+ask_urls() {
+  mkdir -p "$WORK_DIR"
+  : > "$LIST_FILE"
+  printf "  YouTube URLs: one or more, or the path of a text file with URLs\n"
+  printf "  An empty line starts the download\n"
+  while true; do
+    printf "  URL: "
+    read -r line || [ -n "$line" ] || break
+    [ -n "$line" ] || break
+    path=$line
+    case "$path" in
+      "~/"*) path="$HOME/${path#??}" ;;
+    esac
+    if [ -f "$path" ]; then
+      split_urls < "$path" >> "$LIST_FILE"
+    else
+      printf '%s\n' "$line" | split_urls >> "$LIST_FILE"
+    fi
+  done
+  awk '!seen[$0]++' "$LIST_FILE" > "$LIST_FILE.tmp" && mv "$LIST_FILE.tmp" "$LIST_FILE"
+  TOTAL=$(awk 'END { print NR }' "$LIST_FILE")
+  if [ "$TOTAL" -eq 0 ]; then
     printf "  No URL given\n"
     return 1
-  }
-  return 0
+  fi
+  printf "  URLs in the list: %s\n" "$TOTAL"
 }
 
 ask_format() {
-  if [ -z "$AUDIO_FORMAT" ]; then
-    printf "  Audio format [aac/alac/flac/m4a/mp3/opus/vorbis/wav] (%s): " "$FORMAT_DEFAULT"
-    read fmt
-    AUDIO_FORMAT="${fmt:-$FORMAT_DEFAULT}"
-  fi
+  printf "  Audio format [aac/alac/flac/m4a/mp3/opus/vorbis/wav] (%s): " "$FORMAT_DEFAULT"
+  read -r fmt
+  AUDIO_FORMAT="${fmt:-$FORMAT_DEFAULT}"
   AUDIO_FORMAT=$(printf '%s' "$AUDIO_FORMAT" | tr '[:upper:]' '[:lower:]')
   for supported in $SUPPORTED_FORMATS; do
     [ "$AUDIO_FORMAT" = "$supported" ] && return 0
@@ -110,6 +130,16 @@ save_audio() {
     stem=${base%$ext}
     safe=$(safe_name "$stem")
     [ -n "$safe" ] || safe="audio$(date +%s)"
+    name=$safe
+    n=2
+    while :; do
+      case "$SAVED_NAMES" in
+        *" $name "*) name="${safe}_$n"; n=$((n + 1)) ;;
+        *) break ;;
+      esac
+    done
+    safe=$name
+    SAVED_NAMES="$SAVED_NAMES$safe "
     mkdir -p "$OUT_DIR"
     mv "$f" "$OUT_DIR/$safe$ext"
     printf "  %s -> %s\n" "$base" "$OUT_DIR/$safe$ext"
@@ -123,11 +153,32 @@ save_audio() {
 
 download_audio_only() {
   check_env || return 1
-  ask_url || return 1
+  ask_urls || return 1
   ask_format || return 1
   save_state
-  download_audio || return 1
-  save_audio
+  count=0
+  failed=""
+  failed_count=0
+  while read -r URL <&3; do
+    count=$((count + 1))
+    printf "\n  [%s/%s] %s\n" "$count" "$TOTAL" "$URL"
+    ok=1
+    download_audio || ok=0
+    save_audio || ok=0
+    if [ "$ok" = 0 ]; then
+      failed_count=$((failed_count + 1))
+      failed="$failed    $URL
+"
+    fi
+  done 3< "$LIST_FILE"
+  printf "\n  URLs without errors: %s of %s\n" "$((TOTAL - failed_count))" "$TOTAL"
+  if [ "$failed_count" -gt 0 ]; then
+    printf "  URLs with errors:\n%s" "$failed"
+    return 1
+  fi
 }
 
 download_audio_only
+rc=$?
+rm -f "$LIST_FILE" "$LIST_FILE.tmp"
+exit "$rc"
